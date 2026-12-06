@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="nb">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#1e6fd9" />
+    <title>Byvandring VR · Arendal</title>
+    <script type="module" crossorigin src="./assets/index-xnaTOZov.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-nhVKfa2m.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-CsripD_Y.css">
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label="Byvandring VR · Arendal 3D-verden"></canvas>
+
+    <!-- Start / Mode Selection Overlay -->
+    <section id="start-screen" class="start-screen" aria-labelledby="app-title">
+      <div class="start-card">
+        <div class="start-badge">Sørlandets sommerby i 3D · 3 km radius rundt Pollen</div>
+        <h1 id="app-title">Byvandring VR · Arendal</h1>
+        <p class="start-lead">
+          Utforsk ekte gater, trehus, brygger og høyder i Arendal — fra Pollen, Tyholmen og
+          Trefoldighetskirken til Torvet, Langbryggen og hele 3 km-radiusen rundt sentrum.
+        </p>
+
+        <div id="loading-status" class="loading-status" role="status" aria-live="polite">
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="loading-text">Laster Pollen og Arendals høyde- og kartpakke…</span>
+        </div>
+
+        <div class="start-actions">
+          <button id="btn-start-vr" type="button" class="btn btn-vr" disabled>
+            <span class="btn-icon" aria-hidden="true">🥽</span>
+            <span>
+              <strong>Start i VR</strong>
+              <small id="vr-support-note">Sjekker Meta Quest / WebXR…</small>
+            </span>
+          </button>
+
+          <button id="btn-start-browser" type="button" class="btn btn-primary" disabled>
+            <span class="btn-icon" aria-hidden="true">🚶</span>
+            <span>
+              <strong>Spill i nettleseren</strong>
+              <small>Tredjeperson · WASD + mus eller berøring</small>
+            </span>
+          </button>
+        </div>
+
+        <div class="start-highlights">
+          <div><strong>6 landemerker</strong><span>Samle besøksmerker i «Oppdag Arendal»</span></div>
+          <div><strong>Kartverket + OSM</strong><span>Forhåndsbehandlet 3 km DTM/DOM-terreng</span></div>
+          <div><strong>72 Hz Quest 2</strong><span>Sektorstrømming uten installasjon</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- In-Game Minimal Summer HUD -->
+    <div id="hud" class="hud hidden">
+      <!-- Top Left: Location & Live Weather/Tide -->
+      <div class="hud-top-left">
+        <div class="pill location-pill">
+          <strong id="hud-location">Pollen · Arendal</strong>
+          <span id="hud-coords">0 m fra Pollen</span>
+        </div>
+        <div class="pill live-pill" id="hud-env" title="Valgfrie livekilder (MET Norway & Kartverket Tide)">
+          <span id="hud-weather">☀ 21.5°C</span>
+          <span class="sep">·</span>
+          <span id="hud-tide">🌊 +42 cm</span>
+          <span class="sep">·</span>
+          <span id="hud-entur-badge">🚌 Entur: …</span>
+        </div>
+      </div>
+
+      <!-- Top Right: Discovery Progress + Quick Buttons -->
+      <div class="hud-top-right">
+        <button id="btn-discover" type="button" class="pill pill-btn pill-gold">
+          <span>★ Oppdag Arendal</span>
+          <strong id="hud-progress">0 / 6</strong>
+        </button>
+        <button id="btn-overview" type="button" class="pill pill-btn" title="Veksle utsiktsmodus (V)">
+          🔭 Utsikt
+        </button>
+        <button id="btn-enter-vr-hud" type="button" class="pill pill-btn pill-vr hidden">
+          🥽 VR
+        </button>
+        <button id="btn-settings" type="button" class="pill pill-btn" aria-label="Innstillinger">
+          ⚙
+        </button>
+        <button id="btn-help" type="button" class="pill pill-btn" aria-label="Kontroller og kreditering">
+          ℹ
+        </button>
+      </div>
+
+      <!-- Soft 3 km World Boundary Warning (never a solid wall through town!) -->
+      <div id="boundary-warning" class="boundary-warning hidden" role="status">
+        Du nærmer deg områdegrensen for Arendal (3 000 m fra Pollen). Snu tilbake mot byen eller åpne kartet.
+      </div>
+
+      <!-- Landmark Proximity / Interact Prompt -->
+      <button id="interact-prompt" type="button" class="interact-prompt hidden">
+        <span>★</span>
+        <span id="interact-label">Åpne stedskort (E)</span>
+      </button>
+
+      <!-- Discovery Toast -->
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- Bottom Left: Controls hint (desktop) & Touch Controls (mobile) -->
+      <div class="hud-bottom-left">
+        <div class="controls-hint" id="desktop-hint">
+          <span><kbd>WASD</kbd> Gå</span>
+          <span><kbd>Shift</kbd> Løp</span>
+          <span><kbd>Dra mus</kbd> Kamera</span>
+          <span><kbd>E</kbd> Stedskort</span>
+          <span><kbd>V</kbd> Utsikt</span>
+        </div>
+      </div>
+
+      <!-- Bottom Right: Interactive Minimap (click to open full 3 km Arendal map) -->
+      <div class="hud-bottom-right">
+        <button id="minimap-btn" type="button" class="minimap-wrap" aria-label="Åpne fullt Arendal-kart (3 km radius)">
+          <canvas id="minimap-canvas" width="210" height="210"></canvas>
+          <span class="minimap-caption">Kart · 3 km radius</span>
+        </button>
+      </div>
+
+      <!-- Mobile Touch Controls (auto-shown on touch devices) -->
+      <div id="touch-controls" class="touch-controls hidden" aria-hidden="true">
+        <div id="touch-stick-zone" class="touch-stick-zone">
+          <div id="touch-stick-knob" class="touch-stick-knob"></div>
+        </div>
+        <div class="touch-right-btns">
+          <button id="touch-sprint" type="button" class="touch-btn">🏃 Løp</button>
+          <button id="touch-interact" type="button" class="touch-btn">★ Info</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Native Modal Dialog: Full 3 km Arendal Map -->
+    <dialog id="dialog-map" closedby="any" aria-labelledby="map-dialog-title">
+      <div class="dialog-header">
+        <h1 id="map-dialog-title">Kart · Arendal (3 km radius)</h1>
+        <form method="dialog"><button type="submit" class="icon-close" aria-label="Lukk kart" autofocus>✕</button></form>
+      </div>
+      <div class="map-modal-body">
+        <div class="full-map-wrap">
+          <canvas id="fullmap-canvas" width="560" height="560"></canvas>
+          <p class="map-tip">Klikk hvor som helst innenfor den røde 3 km-sirkelen for å reise dit (nabosektorer lastes først).</p>
+        </div>
+        <div class="map-sidebar">
+          <h2>Landemerker i Arendal</h2>
+          <ul id="map-landmark-list" class="landmark-quick-list"></ul>
+          <div class="map-legend">
+            <span><i class="dot dot-gold"></i> Uoppdaget landemerke</span>
+            <span><i class="dot dot-teal"></i> Besøkt landemerke</span>
+            <span><i class="dot dot-entur"></i> Sanntid buss/ferge (Entur)</span>
+            <span><i class="dot dot-player"></i> Din posisjon</span>
+          </div>
+          <button id="btn-return-pollen" type="button" class="btn btn-primary btn-sm">⚓ Tilbake til Pollen</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Native Modal Dialog: «Oppdag Arendal» Place Card & Badges -->
+    <dialog id="dialog-discover" closedby="any" aria-labelledby="discover-dialog-title">
+      <div class="dialog-header">
+        <h1 id="discover-dialog-title">Oppdag Arendal</h1>
+        <form method="dialog"><button type="submit" class="icon-close" aria-label="Lukk" autofocus>✕</button></form>
+      </div>
+      <div id="discover-content" class="discover-body"></div>
+    </dialog>
+
+    <!-- Native Modal Dialog: Settings -->
+    <dialog id="dialog-settings" closedby="any" aria-labelledby="settings-dialog-title">
+      <div class="dialog-header">
+        <h1 id="settings-dialog-title">Innstillinger</h1>
+        <form method="dialog"><button type="submit" class="icon-close" aria-label="Lukk" autofocus>✕</button></form>
+      </div>
+      <div class="settings-body">
+        <label class="setting-row">
+          <span>
+            <strong>Grafikk &amp; ytelse</strong>
+            <small>Quest 2 / 72 Hz prioriterer stabil bildeflyt; Høy gir skygger og tettere byliv</small>
+          </span>
+          <select id="set-quality">
+            <option value="quest">Quest 2 / 72 Hz</option>
+            <option value="desktop">Høy / Desktop</option>
+          </select>
+        </label>
+
+        <label class="setting-row">
+          <span>
+            <strong>Knekkvending i VR (høyre spak)</strong>
+            <small>30° anbefales for best komfort på Meta Quest 2</small>
+          </span>
+          <select id="set-snap">
+            <option value="30">30° (Standard)</option>
+            <option value="45">45°</option>
+            <option value="0">Myk rotasjon</option>
+          </select>
+        </label>
+
+        <label class="setting-row">
+          <span>
+            <strong>Komfortvignett i VR</strong>
+            <small>Demper ytterkanten mykt ved bevegelse og vending i VR</small>
+          </span>
+          <input id="set-vignette" type="checkbox" />
+        </label>
+
+        <label class="setting-row">
+          <span>
+            <strong>Entur sanntidslag (buss og ferge)</strong>
+            <small>Viser faktisk rapporterte kjøretøy adskilt fra simulert byliv</small>
+          </span>
+          <input id="set-entur" type="checkbox" />
+        </label>
+
+        <label class="setting-row">
+          <span>
+            <strong>Havne- og ganglyd</strong>
+            <small>Bølgeskvulp, måkeskrik og fotskritt etter underlag</small>
+          </span>
+          <input id="set-audio" type="checkbox" />
+        </label>
+
+        <div class="settings-footer">
+          <button id="btn-reset-progress" type="button" class="btn btn-secondary btn-sm">Nullstill besøksmerker</button>
+          <form method="dialog"><button type="submit" class="btn btn-primary btn-sm">Ferdig</button></form>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Native Modal Dialog: Controls & Attribution Credits -->
+    <dialog id="dialog-help" closedby="any" aria-labelledby="help-dialog-title">
+      <div class="dialog-header">
+        <h1 id="help-dialog-title">Kontroller &amp; kreditering</h1>
+        <form method="dialog"><button type="submit" class="icon-close" aria-label="Lukk" autofocus>✕</button></form>
+      </div>
+      <div class="help-body">
+        <div class="help-grid">
+          <div>
+            <h2>Meta Quest 2 (WebXR)</h2>
+            <ul>
+              <li><strong>Venstre spak:</strong> Gå i blikkretningen</li>
+              <li><strong>Høyre spak:</strong> 30° knekkvending</li>
+              <li><strong>Trigger:</strong> Teleporter til gyldig underlag (eller velg landemerke / meny)</li>
+              <li><strong>B-knapp:</strong> Åpne 3D-meny (Fortsett, Kart, Innstillinger, Tilbake til Pollen)</li>
+            </ul>
+          </div>
+          <div>
+            <h2>Nettleser (Desktop &amp; Mobil)</h2>
+            <ul>
+              <li><strong>WASD / Piltaster:</strong> Gå rundt i Arendal</li>
+              <li><strong>Shift:</strong> Løp</li>
+              <li><strong>Mus-dra + scroll:</strong> Roter og zoom kameraet</li>
+              <li><strong>E / Klikk på merke:</strong> Åpne stedskort</li>
+              <li><strong>V:</strong> Veksle valgfri utsiktsmodus</li>
+              <li><strong>Mobil:</strong> Venstre tommelstikke + høyre kamerasveip</li>
+            </ul>
+          </div>
+        </div>
+
+        <h2>Simulert byliv vs. sanntid</h2>
+        <p class="help-note">
+          Fotgjengere, syklister, privatbiler, småbåter og måker er <strong>simulert byliv</strong> for sommerstemning i havna.
+          Busser og passasjerferger merket <strong>SANNTID · ENTUR</strong> kommer fra Enturs åpne sanntids-API.
+          Alle kart-, bygning- og høydedata for hele 3 km-radiusen er forhåndsbehandlet i lokale sektorpakker slik at byen alltid kan utforskes selv uten nettilgang til eksterne tjenester.
+        </p>
+
+        <h2>Datakilder &amp; kreditering</h2>
+        <ul id="credits-list" class="credits-list"></ul>
+      </div>
+    </dialog>
+
+  </body>
+</html>
